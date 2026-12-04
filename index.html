@@ -748,7 +748,7 @@
             font-weight: 600; pointer-events: none;
         }
 
-        #timeline-wrapper { flex-grow: 1; position: relative; background: var(--bg); }
+        #timeline-wrapper { flex-grow: 1; min-width: 0; min-height: 0; position: relative; background: var(--bg); }
         .contact-node {
             display: flex; flex-direction: column; align-items: center;
             cursor: pointer; transition: transform 0.1s;
@@ -2677,7 +2677,7 @@
 
         <div id="timeline-view" class="view active">
             <div class="view-heading timeline-heading">
-                <div><h2>Birthday timeline</h2><p>Explore birth years. Drag to move through time; hold Ctrl while scrolling to zoom.</p></div>
+                <div><h2>Birthday timeline</h2><p>Drag to move through time, scroll for more rows, or hold Ctrl while scrolling to zoom.</p></div>
                 <div class="timeline-actions">
                     <button type="button" id="timeline-group-toggle" class="view-action timeline-group-toggle" aria-pressed="true" onclick="toggleTimelineGrouping()"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Group photos <span class="timeline-toggle-track" aria-hidden="true"></span></button>
                     <button type="button" class="view-action" onclick="fitAllTimeline()"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i> Fit all</button>
@@ -2978,6 +2978,17 @@
                     </div>
                 </section>
                 <section class="settings-section">
+                    <h3>Timeline</h3>
+                    <div class="settings-row">
+                        <div class="settings-copy"><span class="settings-icon"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span><div><label for="timeline-group-sensitivity"><strong>Photo grouping</strong></label><small>Choose how far you zoom out before photos group.</small></div></div>
+                        <select id="timeline-group-sensitivity" class="view-action" onchange="setTimelineGroupingSensitivity(this.value)">
+                            <option value="0.75">Earlier</option>
+                            <option value="1">Standard</option>
+                            <option value="1.5">Later</option>
+                        </select>
+                    </div>
+                </section>
+                <section class="settings-section">
                     <h3>Birthday details</h3>
                     <div class="settings-row">
                         <div class="settings-copy"><span class="settings-icon"><i class="fa-solid fa-star-and-crescent" aria-hidden="true"></i></span><div><strong>Western zodiac</strong><small>Show each person’s star sign.</small></div></div>
@@ -3029,6 +3040,7 @@
         let timeline=null, chartInstances={}, activeTags=new Set(), activeMonths=new Set();
         let timelineViewInitialized = false;
         let timelineGroupingEnabled = savedReport?.timelineGroupingEnabled ?? (localStorage.getItem('timelineGroupingEnabled') !== 'false');
+        let timelineGroupingSensitivity = savedReport?.timelineGroupingSensitivity ?? (Number(localStorage.getItem('timelineGroupingSensitivity')) || 1.5);
         let timelineContactItems = [], timelineNeedleItems = [], timelineClusterSignature = '';
         let timelineClusterContacts = new Map();
         let missingActiveTags = new Set();
@@ -3074,6 +3086,7 @@
         document.getElementById('cal-opt-mon').setAttribute('aria-pressed', String(calendarStartOfWeek === 'Monday'));
         document.getElementById('cal-opt-sun').setAttribute('aria-pressed', String(calendarStartOfWeek === 'Sunday'));
         document.getElementById('timeline-group-toggle').setAttribute('aria-pressed', String(timelineGroupingEnabled));
+        document.getElementById('timeline-group-sensitivity').value = String(timelineGroupingSensitivity);
         document.getElementById('upload-input').addEventListener('change', parseFile);
         let searchTimer;
         document.getElementById('name-search').addEventListener('input', e => {
@@ -3121,7 +3134,7 @@
             const settingsModal = document.getElementById('settings-modal');
             const modal = contactModal.style.display === 'flex' ? contactModal : settingsModal.style.display === 'block' ? settingsModal : null;
             if (!modal) return;
-            const focusables = [...modal.querySelectorAll('button, a[href], summary')].filter(el => el.getClientRects().length);
+            const focusables = [...modal.querySelectorAll('button, select, a[href], summary')].filter(el => el.getClientRects().length);
             if (!focusables.length) return;
             const first = focusables[0], last = focusables[focusables.length - 1];
             if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -3547,7 +3560,7 @@
                     activeTags: [...activeTags], activeMonths: [...activeMonths], missingActiveTags: [...missingActiveTags],
                     search: document.getElementById('name-search').value,
                     dark: document.body.classList.contains('dark'),
-                    timelineGroupingEnabled, timelineWindow: timeline?.getWindow(), showWesternZodiac, showChineseZodiac
+                    timelineGroupingEnabled, timelineGroupingSensitivity, timelineWindow: timeline?.getWindow(), showWesternZodiac, showChineseZodiac
                 };
                 const page = reportTemplate.cloneNode(true);
                 const head = page.querySelector('head');
@@ -4267,7 +4280,15 @@
             timelineGroupingEnabled = !timelineGroupingEnabled;
             localStorage.setItem('timelineGroupingEnabled', String(timelineGroupingEnabled));
             document.getElementById('timeline-group-toggle').setAttribute('aria-pressed', String(timelineGroupingEnabled));
+            updateTimelineAvatarSize();
             renderTimelineItems(true);
+            scheduleRepositionAll();
+        }
+        function setTimelineGroupingSensitivity(value) {
+            timelineGroupingSensitivity = Number(value);
+            localStorage.setItem('timelineGroupingSensitivity', value);
+            updateTimelineAvatarSize();
+            renderTimelineItems();
             scheduleRepositionAll();
         }
         function layoutTimelineClusters() {
@@ -4300,7 +4321,7 @@
             const range = timeline.getWindow();
             const spanYears = (range.end - range.start) / (365.25 * 24 * 60 * 60 * 1000);
             const mobile = window.matchMedia('(max-width: 700px)').matches;
-            const grouped = timelineGroupingEnabled && filteredContacts.length > 1 && spanYears > (mobile ? 8 : 18);
+            const grouped = timelineGroupingEnabled && filteredContacts.length > 1 && spanYears > (mobile ? 8 : 18) * timelineGroupingSensitivity;
             const width = Math.max(document.getElementById('timeline-vis').clientWidth, 320);
             const targetYears = spanYears * (mobile ? 120 : 150) / width;
             const intervals = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500];
@@ -4413,8 +4434,8 @@
             const range = timeline.getWindow();
             const spanYears = (range.end - range.start) / (365.25 * 24 * 60 * 60 * 1000);
             const mobile = window.matchMedia('(max-width: 700px)').matches;
-            const compact = spanYears > (mobile ? 18 : 36);
-            const medium = !compact && spanYears > (mobile ? 8 : 18);
+            const compact = timelineGroupingEnabled && spanYears > (mobile ? 18 : 36) * timelineGroupingSensitivity;
+            const medium = timelineGroupingEnabled && !compact && spanYears > (mobile ? 8 : 18) * timelineGroupingSensitivity;
             const view = document.getElementById('timeline-view');
             if (view.classList.contains('timeline-fit-all') === compact && view.classList.contains('timeline-zoomed-out') === medium) return;
             view.classList.toggle('timeline-fit-all', compact);
@@ -4490,7 +4511,10 @@
                 last = Math.max(last, date);
             });
             const year = 365.25 * 24 * 60 * 60 * 1000;
-            const padding = Math.max((last - first) * 0.06, year / 2);
+            const width = document.getElementById('timeline-vis').clientWidth;
+            // Leave room for a full-size photo at each edge without reserving a fixed share of wide screens.
+            const paddingRatio = timelineGroupingEnabled ? 0.06 : 32 / Math.max(width - 64, 64);
+            const padding = Math.max((last - first) * paddingRatio, year / 2);
             timeline.setWindow(new Date(first - padding), new Date(last + padding), { animation: false });
             updateTimelineAvatarSize();
             renderTimelineItems();
