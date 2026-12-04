@@ -2,7 +2,7 @@
 
 **Every birthday has a place.** Explore your contacts through calendars, timelines, and a few unexpected discoveries.
 
-[![Version](https://img.shields.io/badge/version-v2.0.1-276c58)](https://github.com/NotToxel/BirthdayVisualiser)
+[![Version](https://img.shields.io/badge/version-v2.1.0-276c58)](https://github.com/NotToxel/BirthdayVisualiser)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![GitHub Pages](https://img.shields.io/badge/demo-live-brightgreen)](https://nottoxel.github.io/BirthdayVisualiser/)
 

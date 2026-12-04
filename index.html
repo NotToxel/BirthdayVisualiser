@@ -2094,9 +2094,8 @@
         .contact-node:hover { transform: scale(1.16) translateZ(0); }
         .contact-node img { border: 3px solid var(--surface); box-shadow: 0 4px 14px rgba(25,45,33,.14); }
         body.dark .contact-node img { box-shadow: 0 4px 14px rgba(0,0,0,.28); }
-        .timeline-zoomed-out #timeline-vis .contact-node img { width: 28px; height: 28px; border-width: 2px; }
-        .timeline-fit-all #timeline-vis .contact-node img { width: 16px; height: 16px; border-width: 1px; }
-        .timeline-fit-all #timeline-vis .contact-node:hover { transform: scale(2); position: relative; z-index: 20; }
+        .timeline-zoomed-out #timeline-vis .contact-node img { width: 44px; height: 44px; }
+        .timeline-fit-all #timeline-vis .contact-node img { width: 40px; height: 40px; border-width: 2px; }
         #timeline-vis .timeline-cluster-item { overflow: visible; }
         .timeline-cluster { width: 132px; min-height: 75px; padding: 8px 10px; transform: translateX(calc(-25% + var(--cluster-shift, 0px))); border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-sm); color: var(--text); cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease; }
         .timeline-cluster.edge-end { transform: translateX(calc(-75% + var(--cluster-shift, 0px))); }
@@ -2105,13 +2104,14 @@
         .timeline-cluster-years { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Outfit', 'Inter', sans-serif; font-size: .78rem; font-weight: 700; }
         .timeline-cluster-count { flex: none; color: var(--primary); font-size: .68rem; font-weight: 800; font-variant-numeric: tabular-nums; }
         .timeline-cluster-faces { display: flex; align-items: center; padding-left: 5px; }
-        .timeline-cluster-faces img { width: 28px; height: 28px; margin-left: -5px; border: 2px solid var(--surface); border-radius: 50%; object-fit: cover; background: var(--surface-2); }
+        .timeline-cluster-faces img { flex: none; width: 32px; height: 32px; margin-left: -5px; border: 2px solid var(--surface); border-radius: 50%; object-fit: cover; background: var(--surface-2); }
+        .timeline-full-size .timeline-cluster-faces img { width: 48px; height: 48px; }
+        .timeline-full-size .timeline-cluster-faces img + img { margin-left: -20px; }
         .timeline-cluster-more { margin-left: 5px; color: var(--text-muted); font-size: .67rem; font-weight: 700; }
         @media (max-width: 700px) {
             .timeline-cluster { width: 112px; padding: 8px; }
-            .timeline-cluster-faces img { width: 24px; height: 24px; }
-            .timeline-zoomed-out #timeline-vis .contact-node img { width: 22px; height: 22px; }
-            .timeline-fit-all #timeline-vis .contact-node img { width: 12px; height: 12px; }
+            .timeline-cluster-faces img { width: 28px; height: 28px; }
+            .timeline-full-size .timeline-cluster { width: 126px; }
             .timeline-fit-all #scrubber-container { --scrubber-h: 54px; }
             .timeline-fit-all .timeline-roster { flex-basis: 108px; }
         }
@@ -2618,7 +2618,7 @@
                     <i class="fa-brands fa-github"></i> View on GitHub
                 </a>
             </div>
-            <p>v2.0.1 · Licensed under <a href="https://github.com/NotToxel/BirthdayVisualiser/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a></p>
+            <p>v2.1.0 · Licensed under <a href="https://github.com/NotToxel/BirthdayVisualiser/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a></p>
             <p>Made with ❤️ by <a href="https://github.com/NotToxel" target="_blank" rel="noopener">NotToxel</a></p>
         </div>
     </div>
@@ -2632,7 +2632,7 @@
     <!-- App -->
     <div id="app-container" role="main">
         <nav>
-            <div class="logo">BirthdayVisualiser <span style="font-size: 0.6875rem; font-weight: 500; opacity: 0.6; margin-left: 3px;">v2.0.1</span></div>
+            <div class="logo">BirthdayVisualiser <span style="font-size: 0.6875rem; font-weight: 500; opacity: 0.6; margin-left: 3px;">v2.1.0</span></div>
             <div class="tabs">
                 <button type="button" class="tab active" onclick="setTab('timeline')">Timeline</button>
                 <button type="button" class="tab" onclick="setTab('calendar')">Calendar</button>
@@ -2987,6 +2987,13 @@
                             <option value="1.5">Later</option>
                         </select>
                     </div>
+                    <div class="settings-row">
+                        <div class="settings-copy"><span class="settings-icon"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i></span><div><label for="timeline-photo-size"><strong>Photo size</strong></label><small>Choose whether photos get smaller as you zoom out.</small></div></div>
+                        <select id="timeline-photo-size" class="view-action" onchange="setTimelinePhotoSize(this.value)">
+                            <option value="full">Full size</option>
+                            <option value="adaptive">Adaptive</option>
+                        </select>
+                    </div>
                 </section>
                 <section class="settings-section">
                     <h3>Birthday details</h3>
@@ -3016,7 +3023,7 @@
                     <div class="build-info-content">
                         <div class="build-info-line"><span class="build-info-label">Created</span><time class="build-info-value" id="build-generated-at">—</time></div>
                         <div class="build-info-line"><span class="build-info-label">Source</span><span class="build-info-value" id="build-data-source">—</span></div>
-                        <div class="build-info-line"><span class="build-info-label">Version</span><span class="build-info-value">v2.0.1</span></div>
+                        <div class="build-info-line"><span class="build-info-label">Version</span><span class="build-info-value">v2.1.0</span></div>
                         <div class="build-info-line"><span class="build-info-label">Build ID</span><span class="build-info-value build-hash" id="build-hash"></span></div>
                         <a class="build-project-link" href="https://github.com/NotToxel/BirthdayVisualiser" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"></i> View project <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
                     </div>
@@ -3041,6 +3048,7 @@
         let timelineViewInitialized = false;
         let timelineGroupingEnabled = savedReport?.timelineGroupingEnabled ?? (localStorage.getItem('timelineGroupingEnabled') !== 'false');
         let timelineGroupingSensitivity = savedReport?.timelineGroupingSensitivity ?? (Number(localStorage.getItem('timelineGroupingSensitivity')) || 1.5);
+        let timelinePhotoSize = savedReport?.timelinePhotoSize ?? (localStorage.getItem('timelinePhotoSize') === 'adaptive' ? 'adaptive' : 'full');
         let timelineContactItems = [], timelineNeedleItems = [], timelineClusterSignature = '';
         let timelineClusterContacts = new Map();
         let missingActiveTags = new Set();
@@ -3087,6 +3095,7 @@
         document.getElementById('cal-opt-sun').setAttribute('aria-pressed', String(calendarStartOfWeek === 'Sunday'));
         document.getElementById('timeline-group-toggle').setAttribute('aria-pressed', String(timelineGroupingEnabled));
         document.getElementById('timeline-group-sensitivity').value = String(timelineGroupingSensitivity);
+        document.getElementById('timeline-photo-size').value = timelinePhotoSize;
         document.getElementById('upload-input').addEventListener('change', parseFile);
         let searchTimer;
         document.getElementById('name-search').addEventListener('input', e => {
@@ -3552,6 +3561,8 @@
             const status = document.getElementById('download-report-status');
             button.disabled = true;
             status.textContent = 'Preparing offline report…';
+            const now = new Date();
+            const exportDate = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
             try {
                 const snapshot = {
                     contacts: allContacts, missing: missingContacts, reportGeneratedAt, reportSource,
@@ -3560,7 +3571,8 @@
                     activeTags: [...activeTags], activeMonths: [...activeMonths], missingActiveTags: [...missingActiveTags],
                     search: document.getElementById('name-search').value,
                     dark: document.body.classList.contains('dark'),
-                    timelineGroupingEnabled, timelineGroupingSensitivity, timelineWindow: timeline?.getWindow(), showWesternZodiac, showChineseZodiac
+                    timelineGroupingEnabled, timelineGroupingSensitivity, timelinePhotoSize,
+                    timelineWindow: timeline?.getWindow(), showWesternZodiac, showChineseZodiac
                 };
                 const page = reportTemplate.cloneNode(true);
                 const head = page.querySelector('head');
@@ -3610,7 +3622,7 @@
                 const url = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n', page.outerHTML], { type: 'text/html;charset=utf-8' }));
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = 'birthday-report.html';
+                link.download = `birthdays-${exportDate}.html`;
                 document.body.append(link);
                 link.click();
                 link.remove();
@@ -4291,6 +4303,13 @@
             renderTimelineItems();
             scheduleRepositionAll();
         }
+        function setTimelinePhotoSize(value) {
+            timelinePhotoSize = value;
+            localStorage.setItem('timelinePhotoSize', value);
+            updateTimelineAvatarSize();
+            renderTimelineItems(true);
+            scheduleLayoutTimeline();
+        }
         function layoutTimelineClusters() {
             const host = document.getElementById('timeline-vis');
             const bounds = host.getBoundingClientRect();
@@ -4323,13 +4342,14 @@
             const mobile = window.matchMedia('(max-width: 700px)').matches;
             const grouped = timelineGroupingEnabled && filteredContacts.length > 1 && spanYears > (mobile ? 8 : 18) * timelineGroupingSensitivity;
             const width = Math.max(document.getElementById('timeline-vis').clientWidth, 320);
-            const targetYears = spanYears * (mobile ? 120 : 150) / width;
+            const clusterFootprint = mobile ? (timelinePhotoSize === 'full' ? 134 : 120) : 150;
+            const targetYears = spanYears * clusterFootprint / width;
             const intervals = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500];
             const visibleYears = filteredContacts.filter(c => {
                 const date = new Date(c.hasYear ? c.y : 2000, c.m - 1, c.d);
                 return date >= range.start && date <= range.end;
             }).map(c => c.hasYear ? c.y : 2000);
-            const maxGroups = Math.max(2, Math.floor(width / (mobile ? 120 : 140)));
+            const maxGroups = Math.max(2, Math.floor(width / clusterFootprint));
             const firstContactYear = Math.min(...filteredContacts.map(c => c.hasYear ? c.y : 2000));
             const anchorFor = value => value >= 20 ? Math.floor(firstContactYear / 5) * 5 : 0;
             const bucketYears = grouped ? (intervals.find(value => value >= targetYears && new Set(visibleYears.map(year => Math.floor((year - anchorFor(value)) / value))).size <= maxGroups) || 500) : 0;
@@ -4357,7 +4377,7 @@
                     return {
                         id, start: new Date(middle.hasYear ? middle.y : 2000, middle.m - 1, middle.d),
                         className: 'timeline-cluster-item', isCluster: true, label,
-                        count: members.length, previews: members.slice(0, 3).map(c => ({name:c.name, photo:c.photo || avatarFor(c.name)}))
+                        count: members.length, previews: members.slice(0, timelinePhotoSize === 'full' ? 2 : 3).map(c => ({name:c.name, photo:c.photo || avatarFor(c.name)}))
                     };
                 });
                 if (items.length) items[items.length - 1].edgeEnd = true;
@@ -4377,7 +4397,8 @@
                     if (item.type === 'background') return '';
                     if (item.isCluster) {
                         const faces = item.previews.map(person => `<img src="${escapeTimelineHtml(person.photo)}" data-fallback="${avatarFor(person.name)}" title="${escapeTimelineHtml(person.name)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src=this.dataset.fallback">`).join('');
-                        return `<div class="timeline-cluster${item.edgeEnd ? ' edge-end' : ''}" role="button" tabindex="0" data-cluster-id="${item.id}" aria-label="${escapeTimelineHtml(item.label)}: ${item.count} ${item.count === 1 ? 'person' : 'people'}. Open contact list."><div class="timeline-cluster-top"><span class="timeline-cluster-years">${escapeTimelineHtml(item.label)}</span><span class="timeline-cluster-count">${item.count}</span></div><div class="timeline-cluster-faces">${faces}${item.count > 3 ? `<span class="timeline-cluster-more">+${item.count - 3}</span>` : ''}</div></div>`;
+                        const remaining = item.count - item.previews.length;
+                        return `<div class="timeline-cluster${item.edgeEnd ? ' edge-end' : ''}" role="button" tabindex="0" data-cluster-id="${item.id}" aria-label="${escapeTimelineHtml(item.label)}: ${item.count} ${item.count === 1 ? 'person' : 'people'}. Open contact list."><div class="timeline-cluster-top"><span class="timeline-cluster-years">${escapeTimelineHtml(item.label)}</span><span class="timeline-cluster-count">${item.count}</span></div><div class="timeline-cluster-faces">${faces}${remaining ? `<span class="timeline-cluster-more">+${remaining}</span>` : ''}</div></div>`;
                     }
                     return `<div class="contact-node"><img width="48" height="48" src="${item.photo||avatarFor(item.name)}" data-fallback="${avatarFor(item.name)}" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src=this.dataset.fallback" alt=""></div>`;
                 }
@@ -4434,13 +4455,15 @@
             const range = timeline.getWindow();
             const spanYears = (range.end - range.start) / (365.25 * 24 * 60 * 60 * 1000);
             const mobile = window.matchMedia('(max-width: 700px)').matches;
-            const compact = timelineGroupingEnabled && spanYears > (mobile ? 18 : 36) * timelineGroupingSensitivity;
-            const medium = timelineGroupingEnabled && !compact && spanYears > (mobile ? 8 : 18) * timelineGroupingSensitivity;
             const view = document.getElementById('timeline-view');
+            const fullSize = timelinePhotoSize === 'full';
+            view.classList.toggle('timeline-full-size', fullSize);
+            const compact = !fullSize && spanYears > (mobile ? 18 : 36);
+            const medium = !fullSize && !compact && spanYears > (mobile ? 8 : 18);
             if (view.classList.contains('timeline-fit-all') === compact && view.classList.contains('timeline-zoomed-out') === medium) return;
             view.classList.toggle('timeline-fit-all', compact);
             view.classList.toggle('timeline-zoomed-out', medium);
-            timeline.setOptions({ margin: { item: compact ? 1 : medium ? 6 : 15 } });
+            timeline.setOptions({ margin: { item: compact ? 9 : medium ? 12 : 15 } });
             timeline.redraw();
         }
         function repositionAllTimelineItems() {
