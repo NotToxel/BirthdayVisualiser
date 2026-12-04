@@ -9,10 +9,10 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" data-omit-from-report>
 
     <link href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.css" rel="stylesheet" type="text/css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" data-report-icons>
 
     <style>
         :root {
@@ -1828,7 +1828,7 @@
         body { font-family: 'Inter', system-ui, sans-serif; }
         h1, h2, h3, .logo, .landing-brand, .preview-title { font-family: 'Outfit', 'Inter', sans-serif; }
         ::selection { background: var(--primary); color: var(--surface); }
-        :focus-visible { outline: 3px solid var(--accent) !important; outline-offset: 3px; }
+        :focus-visible:not(.search-wrap input) { outline: 3px solid var(--accent) !important; outline-offset: 3px; }
         button, input, select, textarea { font: inherit; }
         .vis-timeline, .vis-item, .vis-label, .vis-panel, .vis-time-axis { font-family: 'Inter', system-ui, sans-serif !important; }
         button, .tab, .sub-tab, .filter-btn, .mobile-nav-item, .drawer-item { touch-action: manipulation; }
@@ -2338,6 +2338,9 @@
         body.dark #settings-modal .segmented-control button.active { color: #17251f; }
         .settings-storage { display: flex; align-items: center; gap: 8px; margin: 22px 0 0; color: var(--text-muted); font-size: .73rem; }
         .settings-storage i { color: var(--primary); }
+        .settings-storage + .settings-section { margin-top: 22px; }
+        #download-report-status { margin: 8px 0 0; color: var(--text-muted); font-size: .78rem; }
+        #download-report-status:empty { display: none; }
         #settings-modal .build-info { margin-top: 22px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font-size: .77rem; }
         #settings-modal .build-info summary { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; color: var(--text); font-weight: 700; cursor: pointer; list-style: none; }
         #settings-modal .build-info summary::-webkit-details-marker { display: none; }
@@ -2984,6 +2987,11 @@
                     </div>
                 </section>
                 <p class="settings-storage"><i class="fa-solid fa-lock" aria-hidden="true"></i> Preferences stay in this browser.</p>
+                <section class="settings-section" id="report-export">
+                    <h3>Export</h3>
+                    <button type="button" id="download-report" class="view-action" onclick="downloadReport()"><i class="fa-solid fa-download" aria-hidden="true"></i> Download HTML report</button>
+                    <p id="download-report-status" aria-live="polite"></p>
+                </section>
                 <details class="build-info" id="build-info" style="display:none">
                     <summary>About this report <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
                     <div class="build-info-content">
@@ -2999,19 +3007,28 @@
     </div>
 
     <script>
+        const savedReportElement = document.getElementById('saved-report');
+        const savedReport = savedReportElement ? JSON.parse(savedReportElement.textContent) : null;
+        const reportTemplate = savedReport ? null : document.documentElement.cloneNode(true);
+        const libraryUrls = {
+            papa: 'https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js',
+            vis: 'https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.js',
+            chart: 'https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js'
+        };
+
         // --- Globals ---
         let allContacts=[], filteredContacts=[], missingContacts=[], yearlessContacts=[];
         let timeline=null, chartInstances={}, activeTags=new Set(), activeMonths=new Set();
         let timelineViewInitialized = false;
-        let timelineGroupingEnabled = localStorage.getItem('timelineGroupingEnabled') !== 'false';
+        let timelineGroupingEnabled = savedReport?.timelineGroupingEnabled ?? (localStorage.getItem('timelineGroupingEnabled') !== 'false');
         let timelineContactItems = [], timelineNeedleItems = [], timelineClusterSignature = '';
         let timelineClusterContacts = new Map();
         let missingActiveTags = new Set();
         let lastModalOpenTime = 0;
         let contactModalReturnFocus = null;
         let settingsModalReturnFocus = null;
-        let showWesternZodiac = localStorage.getItem('showWesternZodiac') !== 'false';
-        let showChineseZodiac = localStorage.getItem('showChineseZodiac') !== 'false';
+        let showWesternZodiac = savedReport?.showWesternZodiac ?? (localStorage.getItem('showWesternZodiac') !== 'false');
+        let showChineseZodiac = savedReport?.showChineseZodiac ?? (localStorage.getItem('showChineseZodiac') !== 'false');
         const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
         function avatarFor(name) {
             const initials = String(name || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
@@ -3032,12 +3049,12 @@
         const SC_PAD = 50;
         let calendarMonth = new Date().getMonth() + 1;
         let calendarYear = new Date().getFullYear();
-        let calendarStartOfWeek = localStorage.getItem('calendarStartOfWeek') || 'Monday';
+        let calendarStartOfWeek = savedReport?.calendarStartOfWeek ?? (localStorage.getItem('calendarStartOfWeek') || 'Monday');
         let reportGeneratedAt = null;
         let reportSource = null;
 
         // --- Init ---
-        if (localStorage.getItem('theme') === 'dark') {
+        if (savedReport?.dark ?? (localStorage.getItem('theme') === 'dark')) {
             document.body.classList.add('dark');
             const navIcon = document.getElementById('theme-icon');
             const landingIcon = document.getElementById('landing-theme-icon');
@@ -3173,8 +3190,8 @@
                     document.head.appendChild(script);
                 });
                 coreLibrariesPromise = Promise.all([
-                    loadScript('https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js'),
-                    loadScript('https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.js')
+                    loadScript(libraryUrls.papa),
+                    loadScript(libraryUrls.vis)
                 ]).catch(error => { coreLibrariesPromise = null; throw error; });
             }
             return coreLibrariesPromise;
@@ -3446,6 +3463,148 @@
             }
         }
 
+        async function fetchReportAsset(url) {
+            const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000) });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response;
+        }
+
+        async function reportDataUrl(response) {
+            const blob = await response.blob();
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function trimReportIcons(css, icons) {
+            const license = css.match(/^\/\*![\s\S]*?\*\//)?.[0] ?? '';
+            const definitions = [];
+            for (const [, selectors, declaration] of css.matchAll(/([^{}]+)\{(content:"[^"]+")\}/g)) {
+                const used = selectors.trim().split(',').filter(selector => {
+                    const icon = selector.match(/^\.(fa-[a-z0-9-]+):before$/)?.[1];
+                    return icons.has(icon);
+                });
+                if (used.length) definitions.push(`${used.join(',')}{${declaration}}`);
+            }
+            const fonts = [...css.matchAll(/@font-face\{(font-family:"Font Awesome 6 (?:Free|Brands)";[^}]+)\}/g)]
+                .map(([rule]) => rule.replace(/,url\([^)]*\.ttf\) format\("truetype"\)/g, ''));
+            return [
+                license,
+                '.fa-solid,.fa-regular,.fa-brands{display:inline-block;font-style:normal;line-height:1}',
+                '.fa-solid,.fa-regular{font-family:"Font Awesome 6 Free"}',
+                '.fa-solid{font-weight:900}.fa-regular,.fa-brands{font-weight:400}',
+                '.fa-brands{font-family:"Font Awesome 6 Brands"}',
+                ...definitions,
+                ...fonts
+            ].join('\n');
+        }
+
+        async function embedReportStylesheet(link, icons) {
+            const response = await fetchReportAsset(link.href);
+            let css = await response.text();
+            if (link.hasAttribute('data-report-icons')) css = trimReportIcons(css, icons);
+            const assets = new Map();
+            const urls = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)'"]+))\s*\)/gi;
+            for (const [, doubleQuoted, singleQuoted, unquoted] of css.matchAll(urls)) {
+                const path = doubleQuoted ?? singleQuoted ?? unquoted;
+                if (path.startsWith('data:') || path.startsWith('#') || assets.has(path)) continue;
+                const url = new URL(path, response.url);
+                const fragment = url.hash;
+                url.hash = '';
+                assets.set(path, fetchReportAsset(url).then(reportDataUrl).then(data => data + fragment));
+            }
+            const embedded = new Map(await Promise.all([...assets].map(async ([path, data]) => [path, await data])));
+            css = css.replace(urls, (original, doubleQuoted, singleQuoted, unquoted) => {
+                const data = embedded.get(doubleQuoted ?? singleQuoted ?? unquoted);
+                return data ? `url("${data}")` : original;
+            });
+            const style = document.createElement('style');
+            style.textContent = css;
+            link.replaceWith(style);
+        }
+
+        async function downloadReport() {
+            const button = document.getElementById('download-report');
+            const status = document.getElementById('download-report-status');
+            button.disabled = true;
+            status.textContent = 'Preparing offline report…';
+            try {
+                const snapshot = {
+                    contacts: allContacts, missing: missingContacts, reportGeneratedAt, reportSource,
+                    tab: document.querySelector('nav .tab.active').getAttribute('onclick').split("'")[1],
+                    subTab: activeSubTab, calendarMonth, calendarYear, calendarStartOfWeek,
+                    activeTags: [...activeTags], activeMonths: [...activeMonths], missingActiveTags: [...missingActiveTags],
+                    search: document.getElementById('name-search').value,
+                    dark: document.body.classList.contains('dark'),
+                    timelineGroupingEnabled, timelineWindow: timeline?.getWindow(), showWesternZodiac, showChineseZodiac
+                };
+                const page = reportTemplate.cloneNode(true);
+                const head = page.querySelector('head');
+                head.querySelectorAll('link[rel="preconnect"], [data-omit-from-report]').forEach(link => link.remove());
+                page.querySelector('.btn-new').remove();
+                page.querySelector('#report-export').remove();
+                const icons = new Set(page.outerHTML.match(/\bfa-[a-z0-9-]+\b/g));
+                const assets = [...head.querySelectorAll('link[rel="stylesheet"]')].map(link => embedReportStylesheet(link, icons));
+                assets.push(...[libraryUrls.vis, libraryUrls.chart].map(async url => {
+                    const response = await fetchReportAsset(url);
+                    const script = document.createElement('script');
+                    script.textContent = (await response.text()).replace(/<\/script/gi, '<\\/script');
+                    head.append(script);
+                }));
+                const photos = new Map();
+                for (const { photo } of [...snapshot.contacts, ...snapshot.missing]) {
+                    if (!/^https?:/.test(photo) || photos.has(photo)) continue;
+                    photos.set(photo, fetchReportAsset(photo).then(async response => {
+                        const data = await reportDataUrl(response);
+                        return normalizePhoto(data);
+                    }).catch(() => ''));
+                }
+                const [, embeddedPhotos] = await Promise.all([
+                    Promise.all(assets),
+                    Promise.all([...photos].map(async ([url, photo]) => [url, await photo]))
+                ]);
+                const photoData = new Map(embeddedPhotos);
+                const photoIndexes = new Map();
+                snapshot.photos = [];
+                const storePhoto = contact => {
+                    const photo = photoData.get(contact.photo) ?? contact.photo;
+                    if (!photo) return { ...contact, photo: '' };
+                    if (!photoIndexes.has(photo)) {
+                        photoIndexes.set(photo, snapshot.photos.length);
+                        snapshot.photos.push(photo);
+                    }
+                    return { ...contact, photo: photoIndexes.get(photo) };
+                };
+                snapshot.contacts = snapshot.contacts.map(storePhoto);
+                snapshot.missing = snapshot.missing.map(storePhoto);
+                const payload = document.createElement('script');
+                payload.id = 'saved-report';
+                payload.type = 'application/json';
+                // Keep imported text from closing the JSON script element.
+                payload.textContent = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
+                head.append(payload);
+                const url = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n', page.outerHTML], { type: 'text/html;charset=utf-8' }));
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'birthday-report.html';
+                document.body.append(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+                status.textContent = [...photoData.values()].includes('')
+                    ? 'Download started. Photos that could not be embedded use initials.'
+                    : 'Download started.';
+            } catch (error) {
+                console.error('Report export failed:', error);
+                status.textContent = 'Could not prepare the offline report. Check your connection and try again.';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
         function validateAndProcessData(rows, sourceName) {
             try {
                 if (!rows || rows.length === 0) {
@@ -3614,8 +3773,17 @@
                 initTimeline();
                 renderMissing();
                 applyFilters();
-                setTimeout(() => layoutTimeline(true), 400);
-                if (window.matchMedia('(max-width: 900px)').matches) setTimeout(() => setTab('calendar'), 100);
+                if (savedReport) {
+                    if (savedReport.timelineWindow) {
+                        const { start, end } = savedReport.timelineWindow;
+                        timeline.setWindow(new Date(start), new Date(end), { animation: false });
+                        timelineViewInitialized = true;
+                    }
+                    setTab(savedReport.tab);
+                } else {
+                    setTimeout(() => layoutTimeline(true), 400);
+                    if (window.matchMedia('(max-width: 900px)').matches) setTimeout(() => setTab('calendar'), 100);
+                }
                 setTimeout(() => document.getElementById('app-container').classList.add('visible'), 50);
             });
         }
@@ -3823,7 +3991,7 @@
             if (!chartLibraryPromise) {
                 chartLibraryPromise = new Promise((resolve, reject) => {
                     const script = document.createElement('script');
-                    script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js';
+                    script.src = libraryUrls.chart;
                     script.onload = resolve;
                     script.onerror = () => { chartLibraryPromise = null; reject(new Error('Charts could not load. Check your connection and try Statistics again.')); };
                     document.head.appendChild(script);
@@ -3915,7 +4083,8 @@
             tags.forEach(t=>{
                 const d=document.createElement('label'); d.className='check-item';
                 const badgeStyle = getTagBadgeStyle(t);
-                d.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><input type="checkbox"><span class="tag" style="${badgeStyle} padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">${t}</span></div><small id="cnt-${t}"></small>`;
+                d.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><input type="checkbox"><span class="tag" style="${badgeStyle} padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">${escapeTimelineHtml(t)}</span></div><small></small>`;
+                d.querySelector('input').checked = activeTags.has(t);
                 d.querySelector('input').onchange=e=>{ if(e.target.checked)activeTags.add(t); else activeTags.delete(t); applyFilters(); updateBadges(); };
                 l.appendChild(d);
             });
@@ -3925,7 +4094,8 @@
                 const c = [...missingContacts, ...yearlessContacts].filter(co=>co.tags.includes(t)).length;
                 const d=document.createElement('label'); d.className=`check-item ${c===0?'disabled':''}`;
                 const badgeStyle = getTagBadgeStyle(t);
-                d.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><input type="checkbox" ${c===0?'disabled':''}><span class="tag" style="${badgeStyle} padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; opacity: ${c===0?0.5:1}">${t}</span></div><small>(${c})</small>`;
+                d.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><input type="checkbox" ${c===0?'disabled':''}><span class="tag" style="${badgeStyle} padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; opacity: ${c===0?0.5:1}">${escapeTimelineHtml(t)}</span></div><small>(${c})</small>`;
+                d.querySelector('input').checked = missingActiveTags.has(t);
                 d.querySelector('input').onchange=e=>{
                     if(e.target.checked)missingActiveTags.add(t); else missingActiveTags.delete(t);
                     renderMissing(); updateMissingBadges();
@@ -3945,7 +4115,8 @@
                     if(activeMonths.has(x))activeMonths.delete(x);else activeMonths.add(x);
                     applyFilters(); updateBadges();
                 };
-                d.setAttribute('aria-pressed', 'false');
+                d.classList.toggle('selected', activeMonths.has(i + 1));
+                d.setAttribute('aria-pressed', String(activeMonths.has(i + 1)));
                 mg.appendChild(d);
             });
         }
@@ -3977,7 +4148,7 @@
                 const chip = document.createElement('div');
                 chip.className = 'filter-chip tag-chip';
                 chip.style = getTagBadgeStyle(t) + " border-radius: 20px; font-weight: 600;";
-                chip.innerHTML = `<i class="fa-solid fa-tag" style="font-size:0.6875rem;opacity:0.8;"></i> <span>${t}</span> <i class="fa-solid fa-xmark" style="margin-left: 4px; opacity: 0.6;"></i>`;
+                chip.innerHTML = `<i class="fa-solid fa-tag" style="font-size:0.6875rem;opacity:0.8;"></i> <span>${escapeTimelineHtml(t)}</span> <i class="fa-solid fa-xmark" style="margin-left: 4px; opacity: 0.6;"></i>`;
                 chip.onclick = () => removeTag(t);
                 c.appendChild(chip);
             });
@@ -4007,7 +4178,7 @@
                 const chip = document.createElement('div');
                 chip.className = 'filter-chip';
                 chip.style = getTagBadgeStyle(t) + " border-radius: 20px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; cursor: pointer;";
-                chip.innerHTML = `${t} <i class="fa-solid fa-xmark" style="opacity: 0.6;"></i>`;
+                chip.innerHTML = `${escapeTimelineHtml(t)} <i class="fa-solid fa-xmark" style="opacity: 0.6;"></i>`;
                 chip.onclick = () => removeMissingTag(t);
                 c.appendChild(chip);
             });
@@ -5651,7 +5822,7 @@
                         <div class="upcoming-left">
                             <img class="upcoming-avatar" src="${c.photo || avatarFor(c.name)}" data-fallback="${avatarFor(c.name)}" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.onerror=null; this.src=this.dataset.fallback">
                             <div class="upcoming-info">
-                                <span class="upcoming-name">${c.name}</span>
+                                <span class="upcoming-name">${escapeTimelineHtml(c.name)}</span>
                                 <span class="upcoming-date">${MONTHS[c.m - 1]} ${c.d}${ageInfo}</span>
                             </div>
                         </div>
@@ -5845,6 +6016,28 @@
             if(Date.now() - lastModalOpenTime < 350) return;
             if(e.target.id==='modal-backdrop')closeModal()
         };
+
+        if (savedReport) {
+            const restorePhoto = contact => ({ ...contact, photo: savedReport.photos?.[contact.photo] ?? contact.photo });
+            allContacts = savedReport.contacts.map(restorePhoto);
+            missingContacts = savedReport.missing.map(restorePhoto);
+            yearlessContacts = allContacts.filter(contact => !contact.hasYear);
+            reportGeneratedAt = savedReport.reportGeneratedAt;
+            reportSource = savedReport.reportSource;
+            activeTags = new Set(savedReport.activeTags);
+            activeMonths = new Set(savedReport.activeMonths);
+            missingActiveTags = new Set(savedReport.missingActiveTags);
+            calendarMonth = savedReport.calendarMonth;
+            calendarYear = savedReport.calendarYear;
+            activeSubTab = savedReport.subTab;
+            const search = document.getElementById('name-search');
+            search.value = savedReport.search;
+            if (search.value) document.getElementById('search-clear').style.display = 'block';
+            document.getElementById('landing-screen').classList.add('hidden');
+            initUI();
+            updateBadges();
+            updateMissingBadges();
+        }
 
     </script>
 </body>
