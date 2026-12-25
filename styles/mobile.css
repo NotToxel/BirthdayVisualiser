@@ -1,0 +1,230 @@
+#vertical-timeline { display: none; }
+#timeline-view.list-only > :not(#vertical-timeline) { display: none !important; }
+.list-only #vertical-timeline { display: flex; }
+
+#vertical-timeline {
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    width: min(100%, 720px);
+    margin-inline: auto;
+}
+.year-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+}
+.year-tools h2 { margin: 0 auto 0 0; font-size: clamp(1.1rem, 5vw, 1.4rem); letter-spacing: -.03em; }
+.year-tools :is(button, select) {
+    color: var(--primary);
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    font: 600 .8rem Inter, system-ui, sans-serif;
+    border-radius: 10px;
+    padding-inline: 9px;
+    height: 42px;
+    cursor: pointer;
+}
+#year-order::before { content: '↑↓'; margin-right: 5px; }
+#year-jump { background-color: var(--primary); color: var(--surface); width: 94px; }
+#year-list {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 14px 16px;
+
+}
+#year-list section { position: relative; padding-left: 23px; }
+#year-list section::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 7px;
+    width: 2px;
+    background: var(--border);
+}
+#year-list h3 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 0 0 -23px;
+    min-height: 42px;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 1.24rem;
+    color: var(--primary);
+}
+#year-list h3::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--border);
+    background: var(--accent);
+    border-radius: 50%;
+}
+#year-list small { color: var(--text-muted); font: 500 .76rem Inter, system-ui, sans-serif; display: block; }
+.birthday-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 11px;
+    text-align: left;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    color: var(--text);
+    font: .94rem/1.35 Inter, system-ui, sans-serif;
+    cursor: pointer;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 40px;
+}
+.birthday-row + .birthday-row { margin-top: 6px; }
+.birthday-row:is(:hover, :active) { background: var(--primary-bg); }
+.birthday-row img { flex: none; border-radius: 50%; object-fit: cover; background: var(--primary-bg); }
+.birthday-row strong { font-weight: 600; overflow-wrap: anywhere; }
+.birthday-row small { margin-top: 3px; }
+.birthday-row span { margin-left: auto; font-size: .84rem; font-weight: 600; color: var(--primary); white-space: nowrap; }
+.birthday-row::after { content: ''; width: 6px; height: 6px; flex: none; transform: rotate(45deg); border: solid var(--text-muted); border-width: 1.5px 1.5px 0 0; }
+
+@media (max-width: 900px), (max-width: 1024px) and (max-height: 540px) {
+    body { --bar: calc(58px + env(safe-area-inset-bottom)); }
+    #app-container {
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) var(--bar) env(safe-area-inset-left) !important;
+    }
+    #app-container nav, .desktop-settings, #timeline-view > :not(#vertical-timeline) { display: none !important; }
+    #vertical-timeline { display: flex; }
+    #mobile-nav-bar { height: var(--bar); padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+    #mobile-more-menu { max-height: 94dvh; overflow-y: auto; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .view { min-height: 0; }
+    #filter-bar { flex: none; padding: 7px 10px; gap: 6px; }
+    #filter-bar .search-wrap { flex: 1 1 0; min-width: 0; order: 0 !important; }
+    .search-wrap input { min-width: 0; font-size: 16px; height: 42px; }
+    #filter-bar .filter-dropdown { flex: none; }
+    #filter-bar .filter-btn { min-height: 42px; padding-inline: 9px; }
+    #filter-bar .filter-btn > i { display: none; }
+    #filter-bar .filter-menu { left: auto; right: 0; max-height: calc(100dvh - var(--bar) - 72px); }
+    #dd-tag .filter-menu { right: -48px; }
+    .filter-menu-action, .check-item, .month-tog { min-height: 42px; }
+    #active-badges { order: 5 !important; overflow-x: auto; flex-wrap: nowrap; }
+    #active-badges:empty { display: none; }
+    #active-badges > * { flex: none; min-height: 36px; }
+    #count-display { padding-inline: 6px; }
+    #calendar-header { display: grid; grid-template-columns: auto 1fr; gap: 6px; padding: 7px; }
+    #calendar-header h2 { width: auto; text-align: left; font-size: 1rem; }
+    #calendar-header .cal-controls { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(3,1fr) 1.45fr; gap: 4px; }
+    #calendar-header #btn-quick-jump { grid-column: auto; }
+    #calendar-header .cal-settings { position: static; justify-content: end; }
+    #calendar-header .week-start-label { display: none; }
+    .week-start-option { padding: 4px 7px; min-height: 36px; }
+    #calendar-container { min-height: 430px; }
+    #calendar-grid { min-height: 288px; }
+    .cal-cell { min-height: 48px; }
+    #cal-quick-jump-panel { z-index: 1001; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); max-height: 85dvh; overflow-y: auto; }
+    .landing-hero { padding: max(22px, env(safe-area-inset-top)) 20px 32px; gap: 28px; }
+    .landing-brand { margin-bottom: 24px; }
+    .landing-title { font-size: clamp(2.35rem, 11vw, 4rem); }
+    .landing-subtitle { margin: 14px 0 20px; line-height: 1.45; }
+    .drop-zone { padding: 18px 10px; }
+    .landing-actions { margin-top: 12px; align-items: center; }
+    .demo-btn { width: 100%; justify-content: center; min-height: 46px; }
+    .landing-format-hint { display: none; }
+    .landing-privacy { display: flex; justify-content: center; margin-top: 14px; }
+}
+@media (max-width: 425px) {
+    #filter-bar .filter-btn span i { display: none; }
+    #filter-bar .filter-btn { padding-inline: 7px; }
+    #calendar-header .cal-controls button i { display: none; }
+    .year-tools { padding: 5px 10px; }
+    .year-tools :is(button, select) { padding-inline: 6px; font-size: .75rem; }
+    #year-jump { width: 82px; }
+}
+@media (min-width: 540px) and (max-width: 1024px) and (max-height: 500px) {
+    body { --bar: calc(46px + env(safe-area-inset-bottom)); }
+    .mobile-nav-item { min-height: 44px; flex-direction: row; gap: 7px; }
+    .year-tools { padding-block: 3px; }
+    #filter-bar { padding-block: 4px; }
+    .landing-brand { margin-bottom: 12px; }
+    .landing-subtitle { font-size: .9rem; margin: 10px 0; }
+}
+
+#upcoming-insights summary { display: none; }
+.search-clear-btn { background: transparent; border: none; right: 0; width: 36px; height: 40px; }
+.birthday-row { scroll-margin-top: 44px; }
+@media (max-width: 900px), (max-width: 1024px) and (max-height: 540px) {
+    #upcoming-insights { flex: none; }
+    #upcoming-insights summary {
+        display: list-item;
+        cursor: pointer;
+        color: var(--primary);
+        background: var(--surface);
+        border-block: 1px solid var(--border);
+        padding: 12px 16px;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+    #upcoming-sidebar h3, .view-heading p { display: none; }
+    .view-heading, #same-bday-view .view-heading { padding: 12px 14px; align-items: center; }
+    .view-heading h2 { font-size: 1.3rem; }
+    #upcoming-main { padding: 12px; }
+    #upcoming-sidebar { padding: 10px; }
+    .upcoming-card { padding: 9px; min-height: 62px; }
+    .upcoming-avatar { width: 38px; height: 38px; }
+    .upcoming-left { gap: 9px; min-width: 0; }
+    .upcoming-name { white-space: normal; overflow-wrap: anywhere; }
+    #calendar-header .cal-controls button { justify-content: center; }
+    #calendar-header .week-start-option { min-width: 0; min-height: 40px; }
+    #calendar-header .week-start-option::before { display: none; }
+    #calendar-header h2 { align-self: center; }
+    #calendar-container { min-height: 434px; }
+    #missing-sidebar { padding: 8px 12px; gap: 6px; min-height: 58px; }
+    #missing-sidebar h3 { display: none; }
+    #missing-menu-inner { max-height: 50dvh; }
+    #mobile-nav-bar { box-shadow: 0 -1px 6px rgb(0 0 0 / 4%); }
+    #landing-screen > .btn-icon { top: max(12px, env(safe-area-inset-top)) !important; }
+}
+@media (max-width: 540px) and (max-height: 540px) {
+    .landing-brand { margin-bottom: 14px; }
+    .landing-subtitle { font-size: .9rem; margin: 10px 0; }
+    .drop-zone { padding-block: 12px; }
+    .birthday-row { padding-block: 7px; }
+}
+
+.birthday-batch { height: calc(var(--rows) * 68px - 6px); }
+.birthday-batch + .birthday-batch, .birthday-row + .birthday-batch, .birthday-batch + .birthday-row { margin-top: 6px; }
+.birthday-batch button { min-height: 44px; color: var(--primary); border: none; background: var(--surface); }
+
+@media (max-width: 900px), (max-width: 1024px) and (max-height: 540px) {
+    .cal-photos-wrap.birthday-count {
+        flex: none;
+        align-self: center;
+        width: auto;
+        min-width: 22px;
+        height: 21px;
+        padding: 0 5px;
+        border-radius: 12px;
+        background: var(--primary);
+        color: var(--surface);
+        font-size: .75rem;
+        font-weight: 650;
+        display: grid;
+        place-items: center;
+    }
+    #calendar-grid.five-weeks { grid-template-rows: repeat(5, 1fr) !important; min-height: 240px; }
+    #calendar-grid.five-weeks > :nth-child(n+36) { display: none; }
+    #calendar-container:has(.five-weeks) { min-height: 386px; }
+    #filter-bar { position: relative; }
+    #filter-bar .filter-dropdown { position: static; }
+    #filter-bar .filter-menu { right: 10px; top: 100%; }
+    #filter-bar:has(.filter-chip) .filter-menu { max-height: calc(100dvh - var(--bar) - 114px); }
+}
+@media (max-width: 540px) and (max-height: 540px) {
+    .birthday-batch { height: calc(var(--rows) * 62px - 6px); }
+    #calendar-header { gap: 2px; padding: 3px; }
+    #calendar-container:has(.five-weeks) { min-height: 348px; }
+    #calendar-grid.five-weeks { min-height: 218px; }
+    .cal-cell { min-height: 43px; padding: 2px; }
+    .cal-date-num { margin-bottom: 0; }
+}

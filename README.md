@@ -104,7 +104,9 @@ Open a contact card for their countdown, age, groups, and contact details. Adjus
 
 ## Take it with you
 
-On mobile, start with Calendar and use the bottom navigation to explore. Find shared birthdays, missing details, and settings under **More**.
+On mobile, the timeline opens first. Scroll through birth years, switch between oldest and newest first, or use **Jump to** to pick a year. Birthdays without a year appear at the end. Tap a name to see contact details.
+
+Use the bottom bar to open Calendar, Upcoming, or Stats. Tap a number in Calendar to see everyone celebrating that day. Open **More** for shared birthdays, missing details, settings, or a new analysis.
 
 <p>
   <img src="screenshots/screenshot-mobile-landing.png" width="250" alt="Mobile landing page">
@@ -113,6 +115,12 @@ On mobile, start with Calendar and use the bottom navigation to explore. Find sh
 </p>
 
 All screenshots show light mode with fictional demo contacts.
+
+## Local development
+
+Serve the repository root with a static HTTP server such as `npx serve .`. There is no build step. Deploy the root HTML, `styles/`, `js/`, and `demo-contacts.csv` together.
+
+The page loads classic scripts in the order listed in `index.html`. Shared state and library loading live in `js/state.js`, and `js/app.js` connects the views. Mobile timeline rendering lives in `js/vertical-timeline.js`, with the desktop chart in `js/timeline.js`. The offline exporter in `js/reports.js` embeds these scripts and styles in one HTML file.
 
 ---
 

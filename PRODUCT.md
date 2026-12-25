@@ -24,7 +24,7 @@ Users bring CSV or vCard exports, or open a fictional demo dataset. They search 
 
 ## Capabilities and Constraints
 
-Preserve existing views, import formats, filters, settings, and private browser-only processing. The app is a static single-file HTML/CSS/JavaScript site hosted on GitHub Pages.
+Preserve existing views, import formats, filters, settings, and private browser-only processing. The app is a static HTML/CSS/JavaScript site hosted on GitHub Pages. Downloaded reports remain self-contained HTML files.
 
 ## Evidence on Hand
 
